@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labframe</title>
+<style>
+:root{color-scheme:dark;--page:#0b0b0b;--panel:#131313;--panel2:#191919;--hover:#1f1f1f;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--ink:#efefef;--ink2:#9c9c9c;--ink3:#6b6b6b;--grid:#262626;--axis:#474747;--accent:#338ced;
+--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--violet:#9887ef;--aqua:#00a888;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;
+--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Inter,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--page);color:var(--ink);font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--ink2)} .dim{color:var(--ink3)}
+#app{display:flex;flex-direction:column;height:100vh}#app>main{flex:1}
+/* top bar */
+header{display:flex;align-items:center;gap:20px;height:52px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+.logo{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#338ced,#00a888);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.brand .bench{color:var(--ink2);font-weight:400}
+.tag{font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:1px 6px;border-radius:4px;border:1px solid var(--line2);color:var(--ink2)}
+.instruments{display:flex;gap:8px;flex:1;min-width:0;overflow:hidden}
+.inst{display:flex;align-items:center;gap:10px;padding:5px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);white-space:nowrap}
+.inst .nm{font-weight:600}.inst .md{color:var(--ink3);font-size:11px}
+.live{width:6px;height:6px;border-radius:50%;background:var(--ink3);transition:background .3s}
+.live.on{background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18)}
+.rd{font-family:var(--mono);font-size:12px;color:var(--ink);transition:color .4s;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}.rd.dim{min-width:0}.rd small{color:var(--ink3);font-size:10px;margin-left:2px}
+.rd.flash{color:#9dc8f7}
+.trayBtn{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.trayBtn .n{min-width:18px;text-align:center;border-radius:9px;padding:0 5px;background:#2a2a2a;font-size:11px;font-weight:600}
+.trayBtn.has{border-color:rgba(251,179,21,.45)}.trayBtn.has .n{background:var(--warn);color:#0b0b0b}
+.estop{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:7px;border:1px solid #dc3c3d;background:#3a1012;color:#ffb3b3;font-weight:600;white-space:nowrap;letter-spacing:.01em}
+.estop:hover{background:#dc3c3d;color:#fff}.estop::before{content:"";width:9px;height:9px;border-radius:2px;background:currentColor}
+.estop:disabled{opacity:.45;cursor:default;background:#3a1012;color:#ffb3b3}
+#stopped{display:flex;align-items:center;gap:14px;padding:10px 16px;background:repeating-linear-gradient(135deg,#2a0c0d 0 14px,#300e10 14px 28px);border-bottom:1px solid #dc3c3d;color:#ffd0d0}
+#stopped[hidden]{display:none}#stopped b{color:#fff;letter-spacing:.08em}#stopped .sp{flex:1}
+.btn.reset{background:#efefef;color:#0b0b0b;border-color:#efefef}
+.locks{border-top:1px solid var(--line);padding:10px 16px 14px;font-size:11.5px;color:var(--ink3)}
+.locks h2{margin:0 0 6px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.locks div{padding:2px 0 2px 16px;position:relative}.locks div::before{content:"⊘";position:absolute;left:0;color:var(--ink3)}
+/* approvals tray */
+#tray{border-bottom:1px solid rgba(251,179,21,.25);background:linear-gradient(0deg,rgba(251,179,21,.04),rgba(251,179,21,.08))}
+#tray:empty{display:none}
+.apr{display:flex;align-items:center;gap:14px;padding:9px 16px;border-top:1px solid rgba(251,179,21,.12)}
+.apr:first-child{border-top:0}
+.apr .ic{color:var(--warn);font-weight:700}
+.apr .what{font-family:var(--mono);font-size:12.5px}
+.apr .why{color:var(--ink2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{padding:5px 12px;border-radius:6px;border:1px solid var(--line2);background:#222;font-weight:500}
+.btn:hover{background:#2b2b2b}
+.btn.ok{background:var(--warn);border-color:var(--warn);color:#0b0b0b}.btn.ok:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:default}
+/* layout */
+main{display:grid;grid-template-columns:320px 1fr;min-height:0;grid-template-rows:minmax(0,1fr)}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.asideHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px}
+.asideHead h2,.card h3{margin:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2)}
+#filter{margin:0 12px 10px;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--page);color:var(--ink);font:inherit;outline:none}
+#filter:focus{border-color:var(--line2)}
+#runs{overflow:auto;flex:1;padding:0 8px 12px}
+.run{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:7px;margin-bottom:2px}
+.run:hover{background:var(--hover)}.run.sel{background:#1d2633;box-shadow:inset 2px 0 0 var(--accent)}
+.run .l1{display:flex;align-items:center;gap:8px}.run .ex{font-weight:550;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run .l2{display:flex;gap:10px;margin-top:3px;color:var(--ink3);font-size:11.5px}
+.run .al{color:var(--serious)} .run .rr{color:var(--violet);cursor:pointer}.run .rr:hover{text-decoration:underline}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.p-completed{color:#53c556;border-color:rgba(83,197,86,.35);background:rgba(83,197,86,.08)}
+.p-flagged{color:var(--serious);border-color:rgba(241,138,89,.4);background:rgba(241,138,89,.09)}
+.p-failed{color:#eb6263;border-color:rgba(235,98,99,.4);background:rgba(220,60,61,.1)}
+.p-running{color:#6aabf1;border-color:rgba(51,140,237,.4);background:rgba(51,140,237,.1)}
+.p-running::before{animation:pulse 1.2s infinite}
+.p-aborted{color:var(--ink2);border-color:var(--line2)}
+@keyframes pulse{50%{opacity:.25}}
+/* detail */
+#detail{overflow:auto;padding:22px 28px 40px;min-width:0}
+.empty{color:var(--ink3);padding:80px 0;text-align:center}
+.rhead{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}
+.rhead h1{margin:0 0 6px;font-size:21px;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink2);font-size:12px}
+.meta a{color:var(--violet);text-decoration:none;cursor:pointer}
+.verify{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:7px;border:1px solid;font-size:12px;white-space:nowrap}
+.verify.ok{color:#53c556;border-color:rgba(83,197,86,.3);background:rgba(83,197,86,.06)}
+.verify.bad{color:#eb6263;border-color:rgba(220,60,61,.45);background:rgba(220,60,61,.08)}
+.verify .h{color:var(--ink3);font-family:var(--mono);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.card h3{margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.card h3 span{font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3)}
+.kv{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:5px 18px}
+.kv .k{color:var(--ink2)}.kv .v{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.notes{margin:0;padding:0;list-style:none}.notes li{padding:6px 0 6px 12px;border-left:2px solid #e24d8b;margin-bottom:6px;color:var(--ink)}
+.protos{display:flex;flex-wrap:wrap;gap:8px}.proto{font-family:var(--mono);font-size:11.5px;padding:4px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}
+.plots .wide{grid-column:1/-1}.chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:-2px 0 6px;color:var(--ink2);font-size:11.5px}
+.legend i{display:inline-block;width:12px;height:2px;border-radius:1px;vertical-align:middle;margin-right:6px}
+.tip{position:absolute;pointer-events:none;background:#0f0f0f;border:1px solid var(--line2);border-radius:7px;padding:7px 9px;font-size:11.5px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;z-index:5}
+.tip .r{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px}.tip i{width:8px;height:8px;border-radius:50%}
+/* ledger */
+.filters{display:flex;gap:4px}.chip{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink2);text-transform:none;letter-spacing:0}
+.chip.on{color:var(--ink);border-color:var(--line2);background:#222}
+.ev{display:grid;grid-template-columns:68px 14px 128px 116px 1fr;gap:10px;align-items:baseline;padding:6px 4px;border-top:1px solid rgba(255,255,255,.04)}
+.ev:hover{background:rgba(255,255,255,.02)}
+.ev .t{font-family:var(--mono);font-size:11px;color:var(--ink3);text-align:right}
+.ev .dot{width:8px;height:8px;border-radius:50%;justify-self:center;align-self:center}
+.ev .ty{font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actor{font-size:11px;padding:1px 7px;border-radius:4px;background:#1f1f1f;color:var(--ink2);justify-self:start;max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actor.agent{color:#b8adf5;background:rgba(152,135,239,.12)}.actor.human{color:#fcd06a;background:rgba(251,179,21,.1)}.actor.analyzer{color:#f5a582;background:rgba(241,138,89,.1)}
+.ev .s{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev .s .x{color:var(--ink3)}
+.ev.hot{background:rgba(220,60,61,.06)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><div class="logo"></div>Labframe <span class="bench" id="benchName">connecting…</span><span class="tag" id="simTag" hidden>sim</span></div>
+    <div class="instruments" id="instruments"></div>
+    <button class="estop" id="estop" title="Drive every instrument to its safe default and refuse all changes until a person resets">Emergency stop</button>
+    <button class="trayBtn" id="trayBtn" title="Pending approvals"><span>Approvals</span><span class="n" id="trayN">0</span></button>
+  </header>
+  <div id="stopped" hidden><b>BENCH STOPPED</b><span class="sp" id="stoppedWhy"></span><button class="btn reset" id="reset">Reset</button></div>
+  <div id="tray"></div>
+  <main>
+    <aside>
+      <div class="asideHead"><h2>Runs</h2><span class="dim mono" id="runCount"></span></div>
+      <input id="filter" placeholder="Filter by experiment, status, id…" autocomplete="off">
+      <div id="runs"></div>
+      <div class="locks" id="locks" hidden></div>
+    </aside>
+    <section id="detail"><div class="empty">No runs yet. Start one from an agent, a script, or <span class="mono">labframe run</span>.</div></section>
+  </main>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SERIES = ["--s1","--s2","--s3","--s4","--s5","--s6"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const S = {runs: [], sel: null, bench: null, latest: {}, filter: "", evFilter: "all", detailKey: "", approvals: []};
+
+function fmt(v) {
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (typeof v !== "number") return Array.isArray(v) ? v.map(fmt).join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v);
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  if (a < 1e-3 || a >= 1e6) return v.toExponential(2).replace("e", "e");
+  return String(+v.toPrecision(5));
+}
+const fmtH = v => esc(fmt(v));  // fmt for HTML: values can come from agents, so always escape
+const ago = ts => { const s = Date.now() / 1000 - ts; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : new Date(ts * 1000).toLocaleDateString(); };
+const clock = ts => new Date(ts * 1000).toLocaleString([], {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const shortId = id => id.replace(/^run-/, "");
+const fmtR = (v, u) => typeof v !== "number" ? fmt(v) : u === "A" ? v.toExponential(2) : v.toFixed(Math.abs(v) < 10 ? 3 : 2);
+const unit = u => u === "C" ? "°C" : u;
+const span = s => s < 60 ? `${fmt(+s.toFixed(1))} s` : s < 3600 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.floor(s / 3600)}h ${Math.round(s % 3600 / 60)}m`;
+const pill = st => `<span class="pill p-${esc(st)}">${esc(st)}</span>`;
+
+async function api(path, opts = {}) {
+  const headers = {"Content-Type": "application/json"};
+  const tok = localStorage.getItem("labframe_token");
+  if (tok) headers.Authorization = `Bearer ${tok}`;
+  const r = await fetch(path, {...opts, headers});
+  if (r.status === 401 && !opts._retried) {
+    const t = prompt(opts.method === "POST"
+      ? "This needs the operator token (open the operator link `labframe serve` printed, or enter LABFRAME_OPERATOR_TOKEN):"
+      : "This bench requires a token:");
+    if (t) { localStorage.setItem("labframe_token", t); return api(path, {...opts, _retried: true}); }
+  }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+/* ---------- top bar: bench + live instruments ---------- */
+function renderInstruments() {
+  const b = S.bench; if (!b) return;
+  $("#benchName").textContent = b.name; $("#simTag").hidden = !b.simulated_clock; document.title = `Labframe · ${b.name}`;
+  $("#instruments").innerHTML = Object.values(b.instruments).map(i => `
+    <div class="inst" id="inst-${esc(i.name)}"><span class="live" id="live-${esc(i.name)}"></span>
+      <span><span class="nm">${esc(i.name)}</span> <span class="md">${esc(i.model)}</span></span>
+      <span id="rd-${esc(i.name)}" style="display:flex;gap:12px"></span></div>`).join("");
+  for (const n of Object.keys(b.instruments)) renderReading(n, false);
+  renderStop();
+}
+function renderStop() {
+  const b = S.bench; if (!b) return;
+  const st = b.stopped;
+  $("#stopped").hidden = !st; $("#estop").disabled = !!st;
+  if (st) {
+    const local = st.persisted === false ? "LOCAL ONLY. Stop other controllers and inspect storage before restarting. " : "";
+    $("#stoppedWhy").textContent = `${local}${st.reason} · by ${st.by} · Changes blocked. Verify device state independently.`;
+  }
+  const locks = b.interlocks || [];
+  $("#locks").hidden = !locks.length;
+  $("#locks").innerHTML = `<h2>Interlocks</h2>${locks.map(l => `<div class="mono" style="font-size:11px">${esc(l)}</div>`).join("")}`;
+}
+async function loadBench() {
+  try {
+    const d = await api("/api/bench"); if (!S.bench) return;
+    S.bench.stopped = d.stopped; S.bench.interlocks = d.interlocks; renderStop();
+    for (const [n, i] of Object.entries(d.instruments)) if (S.bench.instruments[n]) { S.bench.instruments[n].current_settings = i.current_settings; renderReading(n, false); }
+  } catch { /* offline */ }
+}
+$("#estop").onclick = async () => {
+  $("#estop").disabled = true;
+  try {
+    const r = await api("/api/estop", {method: "POST", body: JSON.stringify({reason: "emergency stop from the dashboard", by: "human:dashboard"})});
+    S.bench.stopped = r;
+    renderStop();
+    const errors = (r.applied || []).filter(a => a.error);
+    if (errors.length) alert("Verify these devices immediately. Defaults failed or remain unconfirmed.\n" +
+      errors.map(a => `${a.instrument} ${a.setting || ""} — ${a.error}`).join("\n"));
+  }
+  catch (err) { alert(`Emergency stop failed: ${err.message}`); }
+  renderStop(); loadBench(); refreshDetail();
+};
+$("#reset").onclick = async () => {
+  if (!confirm("Have you verified the devices are safe? Reset allows agents and scripts to change settings again.")) return;
+  try { await api("/api/reset", {method: "POST", body: JSON.stringify({by: "human:dashboard"})}); S.bench.stopped = null; }
+  catch (err) { alert(`Reset failed: ${err.message}`); }
+  renderStop(); refreshDetail();
+};
+function renderReading(name, flash = true) {
+  const el = document.getElementById(`rd-${name}`), inst = S.bench?.instruments[name]; if (!el || !inst) return;
+  const rec = S.latest[name], vals = rec?.values || {};
+  const sets = inst.current_settings || {};
+  const parts = inst.channels.filter(c => c.name !== "in_compliance").map(c =>
+    `<span class="rd" title="${esc(c.description)}">${vals[c.name] === undefined ? "—" : esc(fmtR(vals[c.name], c.unit))}<small>${esc(unit(c.unit) || c.name)}</small></span>`);
+  if (vals.in_compliance) parts.push(`<span class="tag" style="color:var(--serious);border-color:var(--serious)">compliance</span>`);
+  const sp = Object.entries(sets)[0];
+  if (sp) parts.push(`<span class="rd dim" title="current setting">${esc(sp[0].replace(/_.*$/, ""))} ${fmtH(sp[1])}</span>`);
+  el.innerHTML = parts.join("");
+  if (flash && rec) {
+    const live = document.getElementById(`live-${name}`); live.classList.add("on");
+    el.querySelectorAll(".rd").forEach(r => { r.classList.add("flash"); setTimeout(() => r.classList.remove("flash"), 400); });
+    clearTimeout(live._t); live._t = setTimeout(() => live.classList.remove("on"), 4000);
+  }
+}
+
+/* ---------- approvals tray ---------- */
+async function loadApprovals() {
+  try { S.approvals = await api("/api/approvals?status=pending"); } catch { return; }
+  $("#trayN").textContent = S.approvals.length; $("#trayBtn").classList.toggle("has", S.approvals.length > 0);
+  $("#tray").innerHTML = S.approvals.map(a => `
+    <div class="apr"><span class="ic">!</span>
+      <span class="what">${esc(a.instrument)}.${esc(a.setting)} → ${fmtH(a.value)}</span>
+      <span class="actor ${esc(a.actor.split(":")[0])}">${esc(a.actor)}</span>
+      <span class="why">${esc(a.reason || "no reason given")} <span class="dim mono">· ${esc(a.id)}${a.run_id ? " · " + esc(shortId(a.run_id)) : ""}</span></span>
+      <button class="btn" data-deny="${esc(a.id)}">Deny</button><button class="btn ok" data-approve="${esc(a.id)}">Approve</button></div>`).join("");
+}
+$("#tray").addEventListener("click", async e => {
+  const id = e.target.dataset.approve || e.target.dataset.deny; if (!id) return;
+  const approve = !!e.target.dataset.approve, body = {by: "human:dashboard"};
+  if (!approve) { const r = prompt("Reason for denying (optional):"); if (r === null) return; if (r) body.reason = r; }
+  e.target.disabled = true;
+  try { await api(`/api/approvals/${id}/${approve ? "approve" : "deny"}`, {method: "POST", body: JSON.stringify(body)}); }
+  catch (err) { alert(err.message); }
+  loadApprovals(); refreshDetail();
+});
+$("#trayBtn").onclick = () => $("#tray").scrollIntoView();
+
+/* ---------- runs list ---------- */
+async function loadRuns() {
+  let runs; try { runs = await api("/api/runs"); } catch { return; }
+  const changed = JSON.stringify(runs) !== JSON.stringify(S.runs);
+  S.runs = runs;
+  if (!S.sel && runs.length) { selectRun(runs[0].run_id); return; }
+  if (changed) { renderRuns(); refreshDetail(); }
+}
+function renderRuns() {
+  const f = S.filter.toLowerCase();
+  const rows = S.runs.filter(r => !f || `${r.experiment} ${r.status} ${r.run_id} ${r.project || ""}`.toLowerCase().includes(f));
+  $("#runCount").textContent = S.runs.length;
+  $("#runs").innerHTML = rows.map(r => `
+    <button class="run${r.run_id === S.sel ? " sel" : ""}" data-id="${esc(r.run_id)}">
+      <div class="l1"><span class="ex">${esc(r.experiment)}</span>${pill(r.status)}</div>
+      <div class="l2"><span title="${esc(clock(r.created_at))}">${ago(r.created_at)}</span><span class="mono">${esc(shortId(r.run_id).slice(-4))}</span>
+        ${r.alerts ? `<span class="al">▲ ${r.alerts} alert${r.alerts > 1 ? "s" : ""}</span>` : ""}
+        ${r.rerun_of ? `<span class="rr" data-goto="${esc(r.rerun_of)}" title="Rerun of ${esc(r.rerun_of)}">↻ rerun of ${esc(shortId(r.rerun_of).slice(-4))}</span>` : ""}</div>
+    </button>`).join("") || `<div class="empty" style="padding:30px 0">No matching runs</div>`;
+}
+$("#runs").addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]"); if (g) { e.stopPropagation(); selectRun(g.dataset.goto); return; }
+  const b = e.target.closest(".run"); if (b) selectRun(b.dataset.id);
+});
+$("#filter").oninput = e => { S.filter = e.target.value; renderRuns(); };
+function selectRun(id) { S.sel = id; S.detailKey = ""; S.evFilter = "all"; history.replaceState(null, "", `#${id}`); renderRuns(); refreshDetail(); }
+
+/* ---------- charts (inline SVG) ---------- */
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function chart(el, {series, xLabel, yLabel, logY = false, xFmt = fmt, yFmt = fmt, marks = [], W = 560, H = 250}) {
+  const m = {l: 58, r: 14, t: 10, b: 36};
+  const pts = series.flatMap(s => s.pts).filter(p => isFinite(p[0]) && isFinite(p[1]) && (!logY || p[1] > 0));
+  if (!pts.length) { el.innerHTML = `<div class="dim">No plottable data</div>`; return; }
+  const ty = v => logY ? Math.log10(v) : v;
+  let [x0, x1] = [Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0]))];
+  let [y0, y1] = [Math.min(...pts.map(p => ty(p[1]))), Math.max(...pts.map(p => ty(p[1])))];
+  if (logY) { y0 = Math.floor(y0); y1 = Math.ceil(y1); } else { const pad = (y1 - y0) * 0.08 || Math.abs(y0) * 0.05 || 1; y0 -= pad; y1 += pad; }
+  if (x1 === x0) x1 = x0 + 1;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (ty(v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  const yt = logY ? Array.from({length: y1 - y0 + 1}, (_, i) => 10 ** (y0 + i)).filter((_, i, a) => a.length < 8 || i % 2 === 0) : niceTicks(y0, y1);
+  let g = "";
+  for (const t of yt) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${logY ? "1e" + Math.round(Math.log10(t)) : yFmt(t)}</text>`;
+  const intX = pts.every(p => Number.isInteger(p[0]));
+  for (const t of niceTicks(x0, x1, 6).filter(t => !intX || Number.isInteger(t))) g += `<text x="${X(t)}" y="${H - m.b + 16}" text-anchor="middle">${xFmt(t)}</text>`;
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--axis)"/>`;
+  for (const mk of marks) g += `<line x1="${X(mk.x)}" x2="${X(mk.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${mk.color}" stroke-dasharray="3 3"/><text x="${X(mk.x) + 4}" y="${m.t + 10}" fill="${mk.color}" text-anchor="start">${esc(mk.label)}</text>`;
+  const lines = series.map((s, i) => {
+    const p = s.pts.filter(q => isFinite(q[1]) && (!logY || q[1] > 0));
+    return `<path d="${p.map((q, j) => `${j ? "L" : "M"}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color || SERIES[i % SERIES.length]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
+      (p.length <= 12 ? p.map(q => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3.5" fill="${s.color || SERIES[i % SERIES.length]}" stroke="var(--panel)" stroke-width="2"/>`).join("") : "");
+  }).join("");
+  const legend = series.length > 1 ? `<div class="legend">${series.map((s, i) => `<span><i style="background:${s.color || SERIES[i % SERIES.length]}"></i>${esc(s.name)}</span>`).join("")}</div>` : "";
+  el.innerHTML = `${legend}<div class="chart"><svg viewBox="0 0 ${W} ${H}" font-size="10.5" font-family="var(--mono)" fill="var(--ink3)">${g}
+    <text x="${(W + m.l) / 2}" y="${H - 4}" text-anchor="middle" fill="var(--ink2)">${esc(xLabel)}</text>
+    <text transform="translate(12 ${(H - m.b + m.t) / 2}) rotate(-90)" text-anchor="middle" fill="var(--ink2)">${esc(yLabel)}</text>
+    ${lines}<line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink3)" visibility="hidden"/><g class="dots"></g>
+    <rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip"></div></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh"), dots = el.querySelector(".dots");
+  svg.addEventListener("mousemove", e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width;
+    const xv = x0 + (sx - m.l) / (W - m.l - m.r) * (x1 - x0);
+    if (sx < m.l || sx > W - m.r) return hide();
+    const near = series.map((s, i) => { let best = null; for (const p of s.pts) if (!best || Math.abs(p[0] - xv) < Math.abs(best[0] - xv)) best = p; return {s, i, p: best}; }).filter(o => o.p && (!logY || o.p[1] > 0));
+    if (!near.length) return hide();
+    const px = near[0].p[0];
+    xh.setAttribute("x1", X(px)); xh.setAttribute("x2", X(px)); xh.setAttribute("visibility", "visible");
+    dots.innerHTML = near.map(o => `<circle cx="${X(o.p[0])}" cy="${Y(o.p[1])}" r="4" fill="${o.s.color || SERIES[o.i % SERIES.length]}" stroke="var(--panel)" stroke-width="2"/>`).join("");
+    tip.innerHTML = `<div class="muted" style="margin-bottom:3px">${esc(xLabel)} = ${esc(xFmt(px))}</div>` + near.map(o => `<div class="r"><i style="background:${o.s.color || SERIES[o.i % SERIES.length]}"></i>${series.length > 1 ? esc(o.s.name) + " " : ""}${esc(yFmt(o.p[1]))}</div>`).join("");
+    tip.style.display = "block";
+    const left = X(px) / W * r.width; tip.style.left = `${left > r.width * 0.6 ? left - tip.offsetWidth - 12 : left + 12}px`; tip.style.top = "8px";
+  });
+  const hide = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); dots.innerHTML = ""; };
+  svg.addEventListener("mouseleave", hide);
+}
+
+/* ---------- ledger ---------- */
+const EV_COLORS = {"action.set": "#338ced", "action.refused": "var(--crit)", "action.safe_state": "var(--serious)", "tool.call": "var(--violet)", "note": "#e24d8b", "rehearsal": "var(--violet)", "sim.fault_injected": "var(--serious)", "results": "#d6d6d6", "bench.emergency_stop": "var(--crit)", "bench.reset": "#53c556"};
+function evColor(e) {
+  if (e.type === "alert") return e.data.severity === "critical" ? "var(--crit)" : "var(--serious)";
+  if (e.type.startsWith("approval.")) return "var(--warn)";
+  if (e.type.startsWith("protocol.")) return e.type === "protocol.failed" ? "var(--crit)" : "var(--aqua)";
+  return EV_COLORS[e.type] || "var(--ink3)";
+}
+function evSummary(e) {
+  const d = e.data || {}, x = s => `<span class="x">${s}</span>`;
+  switch (e.type) {
+    case "action.set": return e.count > 1 ? `${esc(d.instrument)}.${esc(d.setting)} ${fmtH(e.first.data.value)} → ${fmtH(d.value)} ${x(`${e.count} steps · ${esc(d.reason || "")}`)}` : `${esc(d.instrument)}.${esc(d.setting)} = ${fmtH(d.value)} ${x(`was ${fmtH(d.previous)}${d.reason ? " · " + esc(d.reason) : ""}`)}`;
+    case "action.refused": return `${esc(d.instrument)}.${esc(d.setting)} = ${fmtH(d.value)} ${x(`refused (${esc(d.rule)}): ${esc(d.message)}`)}`;
+    case "action.wait": return e.count > 1 ? `${esc(e.count)} waits, ${fmtH(e.total)} s ${x(esc(d.reason || ""))}` : `${fmtH(d.seconds)} s ${x(esc(d.reason || ""))}`;
+    case "alert": return `${esc(d.message)} ${x(esc(d.severity))}`;
+    case "tool.call": return `${esc(d.tool)} ${x(esc(JSON.stringify(d.args)))}`;
+    case "note": return esc(d.text);
+    case "protocol.started": return `${esc(d.name)} ${x(esc(JSON.stringify(d.args)))}`;
+    case "protocol.completed": return `${esc(d.name)} ${x(esc(Object.entries(d.results || {}).filter(([, v]) => typeof v !== "object").slice(0, 4).map(([k, v]) => `${k}=${fmt(v)}`).join("  ")))}`;
+    case "protocol.failed": return `${esc(d.name)} ${x(esc(d.error))}`;
+    case "protocol.step": return Object.entries(d).filter(([k]) => k !== "protocol").map(([k, v]) => `${esc(k)}=${fmtH(v)}`).join("  ");
+    case "sim.fault_injected": return `${esc(d.instrument)} ${esc(d.kind)} ${x(esc(Object.entries(d).filter(([k]) => !["instrument", "kind", "start"].includes(k)).map(([k, v]) => `${k}=${fmt(v)}`).join("  ")))}`;
+    case "bench.emergency_stop": return `${esc(d.reason)} ${x(d.persisted === false ? "local stop only" : "changes blocked")}`;
+    case "bench.reset": return `cleared ${x(d.was ? `stop by ${esc(d.was.by)}: ${esc(d.was.reason)}` : "")}`;
+    case "data.table": return `${esc(d.file)} ${x(`${esc(d.rows)} rows`)}`;
+    case "run.started": return `${esc(d.experiment)} ${x(esc(JSON.stringify(d.params)))}`;
+    case "run.ended": return `status ${esc(d.status)}`;
+    case "results": return esc(Object.entries(d).filter(([, v]) => typeof v !== "object").map(([k, v]) => `${k}=${fmt(v)}`).join("  "));
+    default:
+      if (e.type.startsWith("approval.")) return `${esc(d.instrument)}.${esc(d.setting)} → ${fmtH(d.value)} ${x(`${esc(d.id)}${d.decided_by ? " · by " + esc(d.decided_by) : ""}${d.why ? " · " + esc(d.why) : ""}`)}`;
+      return x(esc(JSON.stringify(d).slice(0, 200)));
+  }
+}
+function groupEvents(evs) {  // collapse consecutive sweeps/waits from the same actor into one row
+  const out = [];
+  for (const e of evs) {
+    const p = out[out.length - 1];
+    const same = p && p.type === e.type && p.actor === e.actor && (
+      (e.type === "action.set" && p.data.instrument === e.data.instrument && p.data.setting === e.data.setting && p.data.reason === e.data.reason) || e.type === "action.wait");
+    if (same) { p.count++; p.total += e.data.seconds || 0; p.data = e.data; }
+    else out.push({...e, count: 1, first: e, total: e.data.seconds || 0});
+  }
+  return out;
+}
+const EV_FILTERS = {all: () => true, actions: e => e.type.startsWith("action.") || e.type === "tool.call", approvals: e => e.type.startsWith("approval."), alerts: e => e.type === "alert" || e.type === "action.refused" || e.type.startsWith("bench."), protocols: e => e.type.startsWith("protocol.") || e.type === "note" || e.type.startsWith("run.")};
+function renderLedger(el, evs) {
+  const t0 = evs.length ? evs[0].ts : 0;
+  const shown = groupEvents(evs.filter(EV_FILTERS[S.evFilter]));
+  const rel = s => { s = s - t0; const mm = Math.floor(s / 60); return `+${mm}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
+  el.innerHTML = `<h3>Ledger <span>${evs.length} events${shown.length !== evs.length ? ` · ${shown.length} rows` : ""}</span></h3>
+    <div class="filters" style="margin-bottom:10px">${Object.keys(EV_FILTERS).map(k => `<button class="chip${k === S.evFilter ? " on" : ""}" data-f="${k}">${k}</button>`).join("")}</div>
+    ${shown.map(e => `<div class="ev${["alert", "action.refused", "bench.emergency_stop"].includes(e.type) ? " hot" : ""}" title="#${e.seq} · ${esc(e.hash.slice(0, 16))}…">
+      <span class="t">${rel(e.ts)}</span><span class="dot" style="background:${evColor(e)}"></span>
+      <span class="ty" style="color:${evColor(e)}">${esc(e.type)}${e.count > 1 ? ` ×${e.count}` : ""}</span>
+      <span class="actor ${esc(e.actor.split(":")[0])}">${esc(e.actor)}</span><span class="s">${evSummary(e)}</span></div>`).join("") || `<div class="dim">No events</div>`}`;
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.evFilter = b.dataset.f; renderLedger(el, evs); });
+}
+
+/* ---------- run detail ---------- */
+function kv(obj) {
+  const e = Object.entries(obj || {}).filter(([k]) => !k.startsWith("_"));
+  return e.length ? `<div class="kv">${e.map(([k, v]) => `<span class="k">${esc(k)}</span><span class="v">${esc(fmt(v))}</span>`).join("")}</div>` : `<div class="dim">none</div>`;
+}
+async function refreshDetail() {
+  const id = S.sel; if (!id) return;
+  let run, ver, evs, tel;
+  try { [run, ver, evs, tel] = await Promise.all([api(`/api/runs/${id}`), api(`/api/runs/${id}/verify`), api(`/api/runs/${id}/events`), api(`/api/runs/${id}/telemetry?device=stage&limit=3000`)]); }
+  catch (err) { $("#detail").innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  const key = `${id}:${evs.length}:${run.status}`; if (key === S.detailKey || id !== S.sel) return; S.detailKey = key;
+  const tables = await Promise.all(run.files.map(f => api(`/api/runs/${id}/data/${f}`).catch(() => null)));
+  if (id !== S.sel) return;
+  const dur = evs.length > 1 ? `${span(evs[evs.length - 1].ts - evs[0].ts)}${S.bench?.simulated_clock ? " simulated" : ""}${run.ended_at ? "" : " so far"}` : "";
+  $("#detail").innerHTML = `
+    <div class="rhead"><div><h1>${esc(run.experiment)} ${pill(run.status)}</h1>
+      <div class="meta"><span class="mono">${esc(run.run_id)}</span><span>${esc(clock(run.created_at))}</span><span>${dur}</span>
+        ${run.project ? `<span>project ${esc(run.project)}</span>` : ""}${run.alerts ? `<span style="color:var(--serious)">▲ ${run.alerts} alert${run.alerts > 1 ? "s" : ""}</span>` : ""}
+        ${run.rerun_of ? `<a data-goto="${esc(run.rerun_of)}">↻ rerun of ${esc(run.rerun_of)}</a>` : ""}${run.parent_run_id && run.parent_run_id !== run.rerun_of ? `<a data-goto="${esc(run.parent_run_id)}">parent ${esc(run.parent_run_id)}</a>` : ""}</div></div>
+      <div class="verify ${ver.ok ? "ok" : "bad"}" title="${esc(ver.head || ver.error || "")}">${ver.ok ? "✓ Ledger verified" : "✕ Ledger broken"} <span class="h">${ver.ok ? `${ver.events} events · ${esc((ver.head || "").slice(0, 10))}` : esc(ver.error)}</span></div></div>
+    <div class="grid">${Object.keys(run.params).length ? `<div class="card"><h3>Parameters</h3>${kv(run.params)}</div>` : ""}<div class="card"><h3>Results ${Object.keys(run.params).length ? "" : "<span>default parameters</span>"}</h3>${kv(run.results)}</div></div>
+    ${run.notes.length || run.protocols.length ? `<div class="grid">${run.notes.length ? `<div class="card"><h3>Notes</h3><ul class="notes">${run.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+      ${run.protocols.length ? `<div class="card"><h3>Protocols</h3><div class="protos">${run.protocols.map(p => `<span class="proto" title="${esc(JSON.stringify(p.args))}">${esc(p.name)} <span class="${p.status === "failed" ? "" : "dim"}" style="${p.status === "failed" ? "color:#eb6263" : ""}">${esc(p.status)}</span></span>`).join("")}</div></div>` : ""}</div>` : ""}
+    <div class="plots" id="plots"></div>
+    <div class="card" id="ledger"></div>`;
+  $("#detail").querySelectorAll("[data-goto]").forEach(a => a.onclick = () => selectRun(a.dataset.goto));
+  const plots = $("#plots"), addPlot = (title, sub, wide) => { const c = document.createElement("div"); c.className = "card" + (wide ? " wide" : ""); c.innerHTML = `<h3>${esc(title)} <span>${esc(sub)}</span></h3><div></div>`; plots.appendChild(c); return c.lastChild; };
+  const ok = tables.filter(t => t && t.rows.length);
+  const iv = ok.filter(t => t.columns.includes("voltage_v") && t.columns.includes("current_a"));
+  if (iv.length) {
+    const label = t => t.rows[0].temperature_c !== undefined ? `${fmt(+t.rows[0].temperature_c.toFixed(1))} °C` : t.file.replace(/^data\/|\.csv$/g, "");
+    chart(addPlot("IV curves", `${iv.length} sweep${iv.length > 1 ? "s" : ""} · log current`), {xLabel: "voltage_v (V)", yLabel: "current_a (A)", logY: true, yFmt: v => v.toExponential(2),
+      series: iv.map(t => ({name: label(t), pts: t.rows.map(r => [r.voltage_v, r.current_a])}))});
+  }
+  for (const t of ok.filter(t => !iv.includes(t))) {
+    const num = t.columns.filter(c => t.rows.every(r => typeof r[c] === "number"));
+    if (num.length < 2) continue;
+    chart(addPlot(t.file.replace(/^data\//, ""), `${num[1]} vs ${num[0]}`), {xLabel: num[0], yLabel: num[1], series: [{name: num[1], pts: t.rows.map(r => [r[num[0]], r[num[1]]])}]});
+  }
+  if (tel.length > 3) {
+    const t0 = evs.length ? evs[0].ts : tel[0].ts;
+    const marks = evs.filter(e => e.type === "alert").map(e => ({x: e.ts - t0, label: "alert", color: "var(--crit)"}));
+    const wide = plots.children.length % 2 === 0;
+    chart(addPlot("Stage temperature", `${tel.length} readings · telemetry`, wide), {xLabel: "time (s)", yLabel: "°C", marks, ...(wide ? {W: 1100, H: 220} : {}),
+      series: [{name: "temperature_c", color: "#e76624", pts: tel.map(r => [r.ts - t0, r.values.temperature_c])}]});
+  }
+  renderLedger($("#ledger"), evs);
+}
+
+/* ---------- live stream ---------- */
+let pendingRefresh = null;
+async function streamUrl() {  // EventSource can't send headers: pass the token only if reads need one
+  const tok = localStorage.getItem("labframe_token"); if (!tok) return "/api/stream";
+  const r = await fetch("/api/bench").catch(() => null);
+  return r && r.status === 401 ? `/api/stream?token=${encodeURIComponent(tok)}` : "/api/stream";
+}
+async function connect() {
+  const es = new EventSource(await streamUrl());
+  es.addEventListener("hello", m => { const d = JSON.parse(m.data); S.bench = d; S.latest = d.latest || {}; renderInstruments(); });
+  es.addEventListener("telemetry", m => { const d = JSON.parse(m.data); S.latest[d.device] = d; renderReading(d.device); });
+  es.addEventListener("event", m => {
+    const d = JSON.parse(m.data);
+    if (d.type.startsWith("approval.")) loadApprovals();
+    if (d.type === "bench.emergency_stop" && S.bench) { S.bench.stopped = d.data; renderStop(); }
+    if (d.type === "bench.reset" && S.bench) { S.bench.stopped = null; renderStop(); }
+    if (d.type === "action.set" && S.bench?.instruments[d.data.instrument]) { S.bench.instruments[d.data.instrument].current_settings[d.data.setting] = d.data.value; renderReading(d.data.instrument, false); }
+    if (d.run_id && d.run_id === S.sel) S.selDirty = true;
+    if (!pendingRefresh) pendingRefresh = setTimeout(() => { pendingRefresh = null; loadRuns(); if (S.selDirty) { S.selDirty = false; refreshDetail(); } }, 800);
+  });
+  es.onerror = () => { $("#benchName").textContent = S.bench ? `${S.bench.name} · reconnecting…` : "offline"; };
+  es.onopen = () => { if (S.bench) $("#benchName").textContent = S.bench.name; };
+}
+
+{  // the operator link (`labframe serve`) carries the operator token in the fragment, which never reaches a server
+  const m = location.hash.match(/^#operator=([^&]+)$/);
+  if (m) { localStorage.setItem("labframe_token", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname); }
+}
+S.sel = decodeURIComponent(location.hash.slice(1)) || null;
+connect(); loadRuns(); loadApprovals(); if (S.sel) refreshDetail();
+setInterval(() => { loadRuns(); loadApprovals(); loadBench(); }, 4000);
+setInterval(renderRuns, 30000);
+</script>
+</body>
+</html>

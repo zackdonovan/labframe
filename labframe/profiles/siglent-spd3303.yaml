@@ -1,0 +1,15 @@
+# Siglent SPD3303X / X-E (channel 1). LAN (raw socket 5025) or USB-TMC.
+id: siglent-spd3303
+name: Siglent SPD3303X/X-E (CH1)
+match: '^Siglent Technologies,SPD33'
+kind: power_supply
+verified: commands from the programming manual; not yet run on hardware
+transport: {timeout_ms: 2000, min_interval_s: 0.05}
+channels:
+  voltage_v: {query: "MEAS:VOLT? CH1", unit: V, description: CH1 measured voltage}
+  current_a: {query: "MEAS:CURR? CH1", unit: A, description: CH1 measured current}
+settings:
+  voltage_v: {write: "CH1:VOLT {value:.3f}", query: "CH1:VOLT?", unit: V, minimum: 0.0, maximum: 5.0, max_step: 2.0, approval_above: 4.0, default: 0.0, description: CH1 voltage setpoint (envelope starts at 5 V; raise it deliberately)}
+  current_limit_a: {write: "CH1:CURR {value:.3f}", query: "CH1:CURR?", unit: A, minimum: 0.0, maximum: 0.5, default: 0.1, description: CH1 current limit}
+  output: {write: {0: "OUTP CH1,OFF", 1: "OUTP CH1,ON"}, query: "SYST:STAT?", status_bit: 4, unit: "", minimum: 0, maximum: 1, default: 0, description: CH1 output enable}
+twin: {driver: "labframe.sim_psu:SimPowerSupply", options: {load_ohm: 50.0}}

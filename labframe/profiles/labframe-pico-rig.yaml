@@ -1,0 +1,29 @@
+# Labframe reference rig: Raspberry Pi Pico + TMP36 + heater resistor (docs/hardware-rig.md).
+id: labframe-pico-rig
+name: Labframe Pico rig (heater + temperature sensor)
+match: '^LABFRAME,(PICO|UNO)-RIG'
+kind: thermal_rig
+verified: virtual rig only (firmware protocol tests); not yet on a physical Pico
+transport: {baudrate: 115200, write_termination: "\n", read_termination: "\n", timeout_ms: 1500, open_delay_s: 0.0}
+# Firmware-side safety, set on every connect, independent of Labframe: duty cap, over-temperature cutoff,
+# and a watchdog that turns the heater off if the host goes quiet (keep a heartbeat running, see below).
+init: ["SOUR:PWM:LIM 0.6", "TEMP:LIM 60", "SYST:WDOG 30"]
+channels:
+  temperature_c: {query: "MEAS:TEMP?", unit: C, description: Heater temperature (TMP36)}
+  chip_temp_c: {query: "MEAS:TEMP:INT?", unit: C, description: Board temperature}
+  adc1_v: {query: "MEAS:VOLT? 1", unit: V, description: Spare analog input (GP27 / A1)}
+settings:
+  heater_duty:
+    write: "SOUR:PWM {value:.4f}"
+    query: "SOUR:PWM?"
+    unit: ""
+    minimum: 0.0
+    maximum: 0.5
+    max_step: 0.25
+    approval_above: 0.35
+    default: 0.0
+    description: Heater PWM duty (0-1)
+heartbeat: 5
+rules:
+  - {metric: temperature_c, maximum: 55.0, for_samples: 2, severity: critical, message: "heater above 55 C"}
+twin: {driver: "labframe.sim_rig:SimHeaterRig"}

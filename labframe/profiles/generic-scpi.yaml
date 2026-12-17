@@ -1,0 +1,9 @@
+# Any instrument that answers *IDN?: read-only until you add channels and settings.
+id: generic-scpi
+name: Generic SCPI instrument (identify only)
+match: '.*'
+kind: scpi
+verified: n/a
+transport: {timeout_ms: 2000}
+channels: {}
+settings: {}

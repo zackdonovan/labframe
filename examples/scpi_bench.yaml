@@ -1,0 +1,53 @@
+# A Labframe bench with one real-hardware-path instrument: a SCPI power supply
+# driven through pyvisa. Here pyvisa talks to a pyvisa-sim definition
+# (examples/instruments/sim_psu.yaml), so it runs with no hardware.
+#
+# Paths: the backend path below is relative to the working directory, so run
+# from the repository root, e.g.
+#     python -c "from labframe import Bench; b = Bench.from_config('examples/scpi_bench.yaml'); print(b.read('psu'))"
+# (or replace it with an absolute path). For real hardware, delete `backend`
+# (pyvisa then uses the system VISA library, or "@py" for pyvisa-py) and set
+# `resource` to the instrument's address, e.g. "TCPIP0::192.168.1.50::INSTR".
+name: scpi-psu-bench
+clock: real
+
+instruments:
+  psu:
+    driver: labframe.scpi:ScpiInstrument
+    options:
+      resource: "TCPIP0::192.168.1.50::INSTR"
+      backend: "examples/instruments/sim_psu.yaml@sim"
+      kind: power_supply
+      description: Programmable power supply over SCPI (pyvisa-sim)
+      write_termination: "\n"
+      read_termination: "\n"
+      timeout_ms: 2000
+      # model: omitted, so it is taken from the *IDN? response
+      channels:
+        voltage_v:
+          query: ":SOUR:VOLT?"
+          unit: V
+          description: Programmed output voltage (read back)
+        current_a:
+          query: ":MEAS:CURR?"
+          unit: A
+          description: Measured output current
+      settings:
+        voltage_v:
+          # {value:.4f}: pyvisa-sim's parser needs a decimal point; real
+          # instruments accept plain {value} too.
+          write: ":SOUR:VOLT {value:.4f}"
+          query: ":SOUR:VOLT?"
+          unit: V
+          minimum: 0.0
+          maximum: 12.0       # the supply can do 30 V; this bench never goes past 12
+          max_step: 5.0
+          approval_above: 10.0
+          default: 0.0
+          description: Output voltage
+    # Rehearsals (Bench.twin()) replace the real supply with this simulation.
+    # Its envelope defaults match the settings above.
+    twin:
+      driver: labframe.sim_psu:SimPowerSupply
+      options:
+        load_ohm: 20.0

@@ -1,0 +1,52 @@
+# pyvisa-sim definition of a simple programmable power supply with a meter.
+#
+#   *IDN?           -> identification string
+#   :SOUR:VOLT <v>  -> set the output voltage ("3", "1.5", "1e-05" all accepted).
+#                      The device's own hard limit is 0-30 V; out-of-range or
+#                      malformed writes make pyvisa-sim queue an "ERROR" reply.
+#                      The Labframe bench envelope (examples/scpi_bench.yaml) is
+#                      much tighter, so the Bench refuses before the device would.
+#   :SOUR:VOLT?     -> programmed output voltage (round-trips the last set)
+#   :MEAS:CURR?     -> measured output current (noisy, around 0.1 A)
+#
+# Used by examples/scpi_bench.yaml and tests/test_scpi.py. Load it directly with
+#   pyvisa.ResourceManager("examples/instruments/sim_psu.yaml@sim")
+spec: "1.1"
+
+devices:
+  psu:
+    eom:
+      TCPIP INSTR:
+        q: "\n"
+        r: "\n"
+      TCPIP SOCKET:
+        q: "\n"
+        r: "\n"
+      ASRL INSTR:
+        q: "\n"
+        r: "\n"
+    error: ERROR
+    dialogues:
+      - q: "*IDN?"
+        r: "LABFRAME,SIM-PSU-30,SN0001,1.0"
+      - q: "*RST"
+      - q: ":MEAS:CURR?"
+        r: "{RANDOM(0.098, 0.102, 1):.6f}"
+    properties:
+      voltage:
+        default: 0.0
+        getter:
+          q: ":SOUR:VOLT?"
+          r: "{:.4f}"
+        setter:
+          q: ":SOUR:VOLT {}"
+        specs:
+          type: float
+          min: 0
+          max: 30
+
+resources:
+  TCPIP0::192.168.1.50::INSTR:
+    device: psu
+  ASRL1::INSTR:
+    device: psu

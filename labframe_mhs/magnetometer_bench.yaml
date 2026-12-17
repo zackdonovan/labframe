@@ -1,0 +1,91 @@
+# A simulated magnetometer calibration bench, guarded by LabFrame and exposed over MHS.
+#   labframe-mhs gateway
+#
+# Driver limits are the instruments' ratings; the `envelope:` blocks are the bench's own,
+# tighter limits. LabFrame intersects the two, so config can only tighten a driver.
+name: sim-magnetometer-bench
+clock: sim          # simulated time: waits are instant. Use "real" with hardware drivers.
+seed: 7
+store: .labframe
+
+instruments:
+  fg:
+    driver: labframe_mhs.sim:SimFunctionGenerator
+    envelope:
+      rep_rate_hz: {maximum: 20.0}          # with the 10 ms width cap, pulsed duty stays <= 0.2
+      pulse_width_ms: {maximum: 10.0}
+      trigger_delay_ms: {maximum: 10.0}
+  laser:
+    driver: labframe_mhs.sim:SimLaser
+    envelope:
+      current_ma: {maximum: 150.0, max_step: 20.0, approval_above: 120.0, default: 0.0, free_toward_default: true}
+      detuning_mhz: {minimum: -30.0, maximum: 30.0, max_step: 10.0, default: 0.0}   # bigger jumps risk a mode hop
+  coils:
+    driver: labframe_mhs.sim:SimCoilDriver
+    links: {gate: fg}
+    envelope:
+      current_a: {maximum: 2.5, max_step: 0.5, approval_above: 2.0, default: 0.0, free_toward_default: true}
+  camera:
+    driver: labframe_mhs.sim:SimCamera
+    links: {laser: laser, coils: coils, trigger: fg}
+    envelope:
+      exposure_ms: {maximum: 5.0}
+      gain_db: {maximum: 12.0}
+      frames: {maximum: 50.0}
+
+# Remove current before reverting the generator to continuous drive.
+shutdown_order: [coils, laser, fg, camera]
+interlocks:
+  - block_device: fg
+    block_setting: output_on
+    below: 0.5
+    device: coils
+    metric: setpoint_a
+    maximum: 1.0
+    message: reduce coil current to 1 A or less before disabling pulses
+  - block_device: laser
+    block_setting: current_ma
+    above: 60.0
+    device: laser
+    metric: enclosure_closed
+    minimum: 1.0
+    message: the laser stays below 60 mA unless the beam enclosure is closed
+  - block_device: coils
+    block_setting: current_a
+    above: 1.0
+    device: coils
+    metric: duty
+    maximum: 0.2
+    message: no more than 1 A DC; pulse the coils (duty <= 0.2) for higher currents
+  - block_device: coils
+    block_setting: current_a
+    above: 0.5
+    device: coils
+    metric: coil_temp_c
+    maximum: 60.0
+    message: no coil current above 0.5 A while the windings are above 60 C
+
+rules:
+  - device: coils
+    metric: coil_temp_c
+    maximum: 55.0
+    for_samples: 2
+    severity: warning
+    message: coil windings running hot
+  - device: laser
+    metric: enclosure_closed
+    minimum: 1.0
+    for_samples: 1
+    severity: critical
+    message: beam enclosure opened
+
+watch: {coils: 10.0, laser: 10.0}
+
+# Facts the reference files carry for agents (MHS device descriptions are natural-language tags
+# plus structured limits). Keep them true: agents plan with them.
+tags:
+  fg: ["CH1 gates the coil driver; CH2 triggers the camera trigger_delay_ms after each gate pulse starts"]
+  laser: ["detuning_mhz is relative to the atomic line centre", "Class 3B when above 60 mA: enclosure interlock applies"]
+  coils: ["unipolar driver (0 A minimum); field adds along the coil axis", "design coil constant about 1.2 G/A (uncalibrated)",
+          "field rise time (L/R) about 1-2 ms after each gate pulse starts"]
+  camera: ["12-bit sensor, clips at 4095 ADU; a clipped reading under-reports the signal"]

@@ -1,0 +1,15 @@
+# Rigol DP811/DP821/DP831/DP832 (channel 1). LAN or USB-TMC.
+id: rigol-dp800
+name: Rigol DP800 series (CH1)
+match: '^RIGOL TECHNOLOGIES,DP8'
+kind: power_supply
+verified: commands from the programming guide; not yet run on hardware
+transport: {timeout_ms: 2000, min_interval_s: 0.05, baudrate: 9600}  # 9600 baud: the DP800 RS-232 default; ignored on LAN/USB
+channels:
+  voltage_v: {query: ":MEAS:VOLT? CH1", unit: V, description: CH1 measured voltage}
+  current_a: {query: ":MEAS:CURR? CH1", unit: A, description: CH1 measured current}
+settings:
+  voltage_v: {write: ":SOUR1:VOLT {value:.3f}", query: ":SOUR1:VOLT?", unit: V, minimum: 0.0, maximum: 5.0, max_step: 2.0, approval_above: 4.0, default: 0.0, description: CH1 voltage setpoint}
+  current_limit_a: {write: ":SOUR1:CURR {value:.3f}", query: ":SOUR1:CURR?", unit: A, minimum: 0.0, maximum: 0.5, default: 0.1, description: CH1 current limit}
+  output: {write: {0: ":OUTP CH1,OFF", 1: ":OUTP CH1,ON"}, query: ":OUTP? CH1", unit: "", minimum: 0, maximum: 1, default: 0, description: CH1 output enable (read back as ON/OFF)}
+twin: {driver: "labframe.sim_psu:SimPowerSupply", options: {load_ohm: 50.0}}

@@ -1,0 +1,34 @@
+# The built-in simulated bench, written out as a config you can edit.
+#   labframe run iv_curve temperature_c=30 --config examples/sim_bench.yaml
+name: sim-diode-bench
+clock: sim          # simulated time: waits are instant. Use "real" for hardware.
+seed: 0
+store: .labframe
+
+instruments:
+  stage:
+    driver: labframe.sim:ThermalStage
+    options: {ambient_c: 22.0, tau_s: 6.0}
+  smu:
+    driver: labframe.sim:SourceMeter
+    links: {thermal_link: stage}   # the diode sits on the stage
+    options: {ideality: 1.8, saturation_current_a: 1.0e-9}
+
+# Streaming-analysis rules: alerts land in the run ledger and reach agents.
+rules:
+  - device: stage
+    metric: error_c
+    max_abs: 0.3        # |temperature - setpoint| > 0.3 C ...
+    for_samples: 4      # ... for 4 readings in a row ...
+    settle_s: 40        # ... once 40 s have passed since the last setpoint change
+    severity: critical
+
+# Interlocks block a setting unless a condition on another instrument holds.
+interlocks:
+  - block_device: smu
+    block_setting: voltage_v
+    above: 0.0            # any bias at all...
+    device: stage
+    metric: error_c
+    max_abs: 2.0          # ...requires the stage within 2 C of its setpoint
+    message: no bias on the diode while the stage is more than 2 C from its setpoint

@@ -1,0 +1,83 @@
+# A Labframe bench running QCoDeS drivers, with no hardware:
+#
+#   source  qcodes' own Yokogawa GS200 driver, talking to the pyvisa-sim
+#           definition QCoDeS ships for it (Yokogawa_GS200.yaml)
+#   dac     qcodes' DummyInstrument, a software DAC with two gates
+#
+#     python -c "from labframe import Bench; b = Bench.from_config('examples/qcodes_bench.yaml'); \
+#                b.set('source', 'voltage_v', 1.5); print(b.read('source'), b.read('dac'))"
+#
+# Needs `pip install "labframe[qcodes]"`.
+#
+# Real hardware: drop `pyvisa_sim_file` and set `address` to the instrument's
+# VISA address (e.g. "GPIB0::1::INSTR"); any other driver argument goes in
+# driver_kwargs too. Each driver is constructed on first use under a unique
+# QCoDeS name (labframe_<instrument name>), and closed by Bench.close().
+#
+# To list a driver's parameters, units, and validator ranges:
+#     python -c "from labframe.adapters.qcodes import QcodesInstrument, discover; import pprint; \
+#                pprint.pprint(discover(QcodesInstrument('x', driver='qcodes.instrument_drivers.mock_instruments:DummyInstrument')))"
+name: qcodes-bench
+clock: real
+
+instruments:
+  source:
+    driver: labframe.adapters.qcodes:QcodesInstrument
+    options:
+      driver: "qcodes.instrument_drivers.yokogawa:YokogawaGS200"
+      driver_kwargs:
+        address: "GPIB::1::INSTR"
+        pyvisa_sim_file: "Yokogawa_GS200.yaml"   # a file in qcodes.instrument.sims
+      kind: power_supply
+      description: Yokogawa GS200 DC voltage/current source via QCoDeS (pyvisa-sim)
+      channels:
+        voltage_v: {parameter: voltage}           # unit (V) comes from the parameter
+      settings:
+        voltage_v:
+          parameter: voltage
+          # GS200.voltage has no validator (the driver checks the active range
+          # when setting), so this config is the range check here.
+          minimum: 0.0
+          maximum: 10.0
+          max_step: 2.0
+          approval_above: 8.0
+          default: 0.0
+          description: Output voltage
+        # A parameter with a validator needs no minimum/maximum: e.g.
+        #   current_limit_a: {parameter: current_limit, unit: A, max_step: 0.05}
+        # takes 0.001-0.2 A from its Numbers validator (the driver labels the unit
+        # "I", hence the override). The pyvisa-sim file doesn't model it, though.
+    twin:
+      driver: labframe.sim_psu:SimPowerSupply
+      options: {minimum_v: 0.0, maximum_v: 10.0, max_step_v: 2.0, approval_above_v: 8.0}
+
+  dac:
+    driver: labframe.adapters.qcodes:QcodesInstrument
+    options:
+      driver: "qcodes.instrument_drivers.mock_instruments:DummyInstrument"
+      driver_kwargs: {gates: [ch1, ch2]}
+      kind: dac
+      channels:
+        gate1_v: {parameter: ch1}
+        gate2_v: {parameter: ch2}
+      settings:
+        gate1_v:
+          parameter: ch1
+          minimum: -1000.0    # the gate validates -800..400 V, so the effective minimum is -800
+          maximum: 1.0
+          max_step: 0.25
+          default: 0.0
+        gate2_v: {parameter: ch2, minimum: -1.0, maximum: 1.0, max_step: 0.25, default: 0.0}
+    # DummyInstrument is already a software simulation, so it can be its own
+    # twin (note: twins of non-Labframe-sim instruments start from defaults
+    # rather than the real bench's state).
+    twin:
+      driver: labframe.adapters.qcodes:QcodesInstrument
+      options:
+        driver: "qcodes.instrument_drivers.mock_instruments:DummyInstrument"
+        driver_kwargs: {gates: [ch1, ch2]}
+        kind: dac
+        channels: {gate1_v: {parameter: ch1}, gate2_v: {parameter: ch2}}
+        settings:
+          gate1_v: {parameter: ch1, minimum: -1000.0, maximum: 1.0, max_step: 0.25, default: 0.0}
+          gate2_v: {parameter: ch2, minimum: -1.0, maximum: 1.0, max_step: 0.25, default: 0.0}

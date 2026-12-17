@@ -1,0 +1,14 @@
+# The fake supply in labframe.testing.fake_scpi, for tests and demos.
+id: fakeco-psu
+name: FakeCo PSU-1 (simulated test device)
+match: '^FAKECO,PSU-1'
+kind: power_supply
+verified: test device
+transport: {timeout_ms: 1000}
+channels:
+  voltage_v: {query: "MEAS:VOLT?", unit: V, description: Measured output voltage}
+  current_a: {query: "MEAS:CURR?", unit: A, description: Measured output current}
+settings:
+  voltage_v: {write: "VOLT {value:.4f}", query: "VOLT?", unit: V, minimum: 0.0, maximum: 5.0, max_step: 2.0, approval_above: 4.0, default: 0.0, description: Output voltage setpoint}
+  output: {write: {0: "OUTP 0", 1: "OUTP 1"}, query: "OUTP?", unit: "", minimum: 0, maximum: 1, default: 0, description: Output enable (0/1)}
+twin: {driver: "labframe.sim_psu:SimPowerSupply", options: {load_ohm: 10.0}}

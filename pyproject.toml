@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "labframe"
+version = "0.2.0rc1"
+description = "Agent-native control plane for lab instruments: safety envelopes, approvals, a tamper-evident run ledger, simulated twins, and MCP."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Zack Donovan" }]
+keywords = ["laboratory", "automation", "instruments", "scpi", "mcp", "agents", "experiment-tracking"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Topic :: System :: Hardware",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+dependencies = ["pyyaml>=6", "numpy>=1.24"]
+
+[project.optional-dependencies]
+mhs = ["device-connect-edge==0.2.5", "device-connect-agent-tools==0.2.5"]
+quality = ["build", "twine", "mypy", "ruff", "pytest>=8"]
+server = ["fastapi>=0.110", "uvicorn>=0.27"]
+visa = ["pyvisa>=1.13", "pyvisa-py>=0.7", "pyvisa-sim>=0.6"]
+mqtt = ["paho-mqtt>=2.0"]
+sign = ["cryptography>=42"]
+serial = ["pyserial>=3.5"]
+pymeasure = ["pymeasure>=0.16", "pyvisa>=1.13"]
+qcodes = ["qcodes>=0.45"]
+bluesky = ["bluesky>=1.13", "ophyd>=1.9", "ophyd-async>=0.23; python_version >= '3.11'"]
+epics = ["caproto>=1.1", "pyepics>=3.5", "bluesky>=1.13", "ophyd>=1.9"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.27", "pyvisa>=1.13", "pyvisa-sim>=0.6", "paho-mqtt>=2.0", "cryptography>=42", "pyserial>=3.5", "pymeasure>=0.16", "qcodes>=0.45", "bluesky>=1.13", "ophyd>=1.9", "ophyd-async>=0.23; python_version >= '3.11'", "caproto>=1.1", "pyepics>=3.5", "mcp"]
+all = ["labframe[mhs,server,visa,serial,mqtt,sign,pymeasure,qcodes,bluesky,epics]"]
+
+[project.scripts]
+labframe-mhs = "labframe_mhs.cli:main"
+labframe = "labframe.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["labframe", "labframe_mhs"]
+
+[tool.hatch.build.targets.sdist]
+include = ["labframe", "labframe_mhs", "tests", "examples", "firmware/pico", "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "docs"]
+exclude = ["docs/application*.md", "docs/demo/*.mp4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+include = ["labframe/**/*.py", "labframe_mhs/**/*.py", "tests/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "B905", "B027"]
+
+[project.urls]
+Repository = "https://github.com/zackdonovan/labframe"
+Issues = "https://github.com/zackdonovan/labframe/issues"

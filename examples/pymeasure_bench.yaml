@@ -1,0 +1,55 @@
+# A Labframe bench running a shipped PyMeasure driver (Keithley 2260B DC power
+# supply). Here the driver talks to the pyvisa-sim supply in
+# examples/instruments/sim_psu.yaml, so it runs with no hardware:
+#
+#     python -c "from labframe import Bench; b = Bench.from_config('examples/pymeasure_bench.yaml'); \
+#                b.set('psu', 'voltage_v', 2.5); print(b.read('psu'))"
+#
+# Needs `pip install "labframe[pymeasure,visa]"`. The visa_library path is
+# relative to the working directory, so run from the repository root.
+#
+# Real hardware: delete `visa_library` (pyvisa then uses the system VISA
+# library; "@py" selects pyvisa-py) and set `resource` to the supply's address.
+# The 2260B listens on port 2268: "TCPIP::192.168.1.20::2268::SOCKET".
+#
+# To find attribute names for another driver:
+#     python -c "from labframe.adapters.pymeasure import discover; import pprint; \
+#                pprint.pprint(discover('pymeasure.instruments.keithley:Keithley2400'))"
+name: pymeasure-psu-bench
+clock: real
+
+instruments:
+  psu:
+    driver: labframe.adapters.pymeasure:PyMeasureInstrument
+    options:
+      driver: "pymeasure.instruments.keithley:Keithley2260B"
+      resource: "TCPIP0::192.168.1.50::INSTR"
+      driver_kwargs:
+        visa_library: "examples/instruments/sim_psu.yaml@sim"
+        write_termination: "\n"
+      kind: power_supply
+      description: Keithley 2260B DC supply via PyMeasure (pyvisa-sim)
+      channels:
+        voltage_v: {attr: voltage_setpoint, unit: V, description: Programmed output voltage (read back)}
+        current_a: {attr: current, unit: A, description: Measured output current}
+      settings:
+        voltage_v:
+          attr: voltage_setpoint
+          unit: V
+          # The 2260B driver does not validate voltage_setpoint, so this config
+          # is the only range check: always give minimum/maximum for such
+          # attributes. Where a driver does validate (e.g. Keithley2400's
+          # source_voltage, -210..210 V), Labframe intersects the two, and an
+          # omitted minimum/maximum is taken from the driver.
+          minimum: 0.0
+          maximum: 12.0
+          max_step: 5.0
+          approval_above: 10.0
+          default: 0.0
+      # shutdown_on_close: true   # call the driver's shutdown() (output off) on Bench.close()
+    # Rehearsals (Bench.twin()) replace the supply with this simulation; its
+    # envelope defaults (0-12 V, step 5, approval above 10) match the above.
+    twin:
+      driver: labframe.sim_psu:SimPowerSupply
+      options:
+        load_ohm: 20.0

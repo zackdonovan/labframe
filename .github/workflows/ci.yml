@@ -1,0 +1,39 @@
+name: LabFrame
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  installed:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install build twine
+      - run: python -m build && twine check --strict dist/*
+      - name: Exercise installed wheel away from source
+        run: |
+          python -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/examples/wire_check.py"
+          labframe demo --store demo --quiet
+          labframe verify all --store demo
+          labframe-mhs reference > reference.json
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev,mhs,quality]"
+      - run: ruff check labframe labframe_mhs tests examples/wire_check.py
+      - run: mypy --strict --follow-imports=silent labframe/drivers.py examples/wire_check.py
+      - run: python -m pytest -q
+      - run: labframe-mhs demo --fast

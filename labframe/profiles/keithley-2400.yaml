@@ -1,0 +1,14 @@
+# Keithley 2400-series SourceMeter, sourcing voltage and measuring current. GPIB, RS-232, or USB-GPIB.
+id: keithley-2400
+name: Keithley 2400 SourceMeter (source V, measure I)
+match: '^KEITHLEY INSTRUMENTS INC\.,MODEL 24'
+kind: source_measure_unit
+verified: commands from the reference manual; not yet run on hardware. Reads need the output on.
+transport: {timeout_ms: 3000, baudrate: 9600}  # 9600 baud: the 2400's RS-232 default; ignored on GPIB/LAN
+init: [":SOUR:FUNC VOLT", ":SENS:FUNC \"CURR\"", ":FORM:ELEM CURR"]
+channels:
+  current_a: {query: ":READ?", unit: A, description: Measured current (output must be on)}
+settings:
+  voltage_v: {write: ":SOUR:VOLT:LEV {value:.6E}", query: ":SOUR:VOLT:LEV?", unit: V, minimum: -1.0, maximum: 1.0, max_step: 0.5, approval_above: 0.8, default: 0.0, description: Source voltage}
+  compliance_a: {write: ":SENS:CURR:PROT {value:.6E}", query: ":SENS:CURR:PROT?", tolerance: 1.0e-9, unit: A, minimum: 1.0e-6, maximum: 0.02, default: 0.001, description: Current compliance}
+  output: {write: {0: ":OUTP OFF", 1: ":OUTP ON"}, query: ":OUTP?", unit: "", minimum: 0, maximum: 1, default: 0, description: Output enable}
